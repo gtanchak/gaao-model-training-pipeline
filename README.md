@@ -17,8 +17,7 @@ Built for [GAA-94](https://linear.app/gaao/issue/GAA-94). Env fixes + eval proto
 
 - **No training runs locally.** Stage 3 only packages the dataset and emits a
   Kaggle-ready notebook (Save & Run All / background commit, runs overnight).
-- **Acquisition is license-gated, not a copyright bypass.** Only CC0 / CC-BY /
-  Public Domain. Every file gets a manifest row (source, license, URL, sha256).
+- **Acquisition is tracked.** Every file gets a manifest row (source, URL, sha256).
   No manifest row = quarantined, not used. No streaming / unlicensed-catalog
   adapters — ever.
 - macOS / Apple Silicon, Python 3.11+, ffmpeg via Homebrew.
@@ -29,7 +28,6 @@ Built for [GAA-94](https://linear.app/gaao/issue/GAA-94). Env fixes + eval proto
 brew install ffmpeg
 uv venv --python 3.11 .venv && source .venv/bin/activate
 uv pip install -r requirements.txt
-python -m pytest tests/ -q      # or: python tests/test_license_gate.py
 ```
 
 ## Layout
@@ -37,44 +35,26 @@ python -m pytest tests/ -q      # or: python tests/test_license_gate.py
 ```
 gaao-factory/
   scripts/
-    factory.py          # shared: license gate (unit-tested) + manifest
-    collect.py          # Stage 1: Wikimedia + Internet Archive acquisition
-    register_manual.py  # Stage 1: register hand-collected files (FMA)
+    factory.py          # shared: manifest + helpers
     process.py          # Stage 2: transcode/chunk/normalize/VAD/label
     package.py          # Stage 3: freeze dataset + emit Kaggle notebook
     evaluate.py         # Stage 4: blind A/B scoring vs locked prompt set
     registry.py         # Stage 5: append-only run registry
     eval_prompts_v1.json# the 15 locked eval prompts/seeds + success bar
   data/ raw/ dataset/ manifests/
-  licenses/             # skip-decision audit logs / license snapshots
   notebooks/            # generated Kaggle training notebooks
   dist/                 # frozen dataset zips + dataset-vN.json (gitignored)
   registry.json         # append-only model registry
-  tests/
 ```
 
 ## The loop, stage by stage
 
-### Stage 1 — Acquire (license-gated)
+### Stage 1 — Acquire
 
-```bash
-# Wikimedia Commons (license from imageinfo.extmetadata)
-python scripts/collect.py --source wikimedia --query "sitar raga" --max 10 --dry-run
-python scripts/collect.py --source wikimedia --query "sitar raga" --max 10
-
-# Internet Archive (advancedsearch filtered to CC-BY / public-domain licenseurl)
-python scripts/collect.py --source archive --query "carnatic" --max 20
-
-# FMA has no stable API — download by hand with the UI license filter
-# (Public Domain + Commercial Use + CC BY), then:
-python scripts/register_manual.py --file track.mp3 --title "..." \
-    --artist "..." --url "https://freemusicarchive.org/..." --license "CC BY 4.0"
-```
-
-The **license gate** (`factory.approved`) accepts only CC0 / PD / CC-BY and
-rejects anything carrying `nc` / `nd` / `sa` (SA rejected on purpose — copyleft
-would bind model output). It fails **closed**: unknown licenses are rejected.
-Every skip is logged to `licenses/skipped-*.json`. The gate is unit-tested.
+Acquisition is fully manual. There is no acquisition script in `scripts/`;
+download files, place them in `data/raw/`, and add a manifest row for
+each (source, URL, sha256) in `data/manifests/manifest.csv` so every
+file keeps its provenance. Files without a manifest row are quarantined, not used.
 
 ### Stage 2 — Process (native on M4)
 
@@ -147,6 +127,5 @@ Append-only `registry.json`, one row per run. Local mirror of the
 
 ## Guardrails kept in code
 
-- License gate centralized in `factory.py` and **unit-tested**.
-- No streaming / unlicensed sources — only the two license-transparent public APIs.
+- No streaming / unlicensed sources — only hand-collected files.
 - Every download traceable via `data/manifests/manifest.csv`; no manifest row = not used.

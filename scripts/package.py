@@ -51,7 +51,7 @@ def _manifest_subset(chunks: list[Path]) -> list[dict]:
 
     A chunk name is track{NNN}_{MMM}.wav; the report maps chunk -> source id.
     We include the provenance rows for every source that contributed, so the
-    frozen dataset carries its own licensing paper trail.
+    frozen dataset carries its own source paper trail.
     """
     report = DATASET / "chunks_report.csv"
     used_sources: set[str] = set()
