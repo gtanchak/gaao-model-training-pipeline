@@ -139,7 +139,7 @@ def _source_map() -> dict[str, str]:
     return m
 
 
-def run(only: str | None = None) -> int:
+def run(only: str | None = None, skip_vad: bool = False) -> int:
     _require_ffmpeg()
     DATASET.mkdir(parents=True, exist_ok=True)
     REJECTED.mkdir(parents=True, exist_ok=True)
@@ -172,6 +172,8 @@ def run(only: str | None = None) -> int:
         for chunk in chunks:
             dur = probe_duration(chunk)
             is_vocal, ratio = vocal_flag(chunk)
+            if skip_vad:
+                is_vocal = False
             if is_vocal:
                 dest = REJECTED / chunk.name
                 shutil.move(str(chunk), dest)
@@ -215,8 +217,9 @@ def _write_report(rows: list[dict]) -> None:
 def main(argv=None):
     p = argparse.ArgumentParser(description="Transcode/chunk/normalize/label raw audio.")
     p.add_argument("--only", help="process only raw files whose name contains this substring")
+    p.add_argument("--skip-vad", action="store_true", help="skip vocal classification (keep all chunks as instrumental)")
     args = p.parse_args(argv)
-    return run(args.only)
+    return run(args.only, args.skip_vad)
 
 
 if __name__ == "__main__":

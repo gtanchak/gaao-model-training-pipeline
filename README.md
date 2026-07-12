@@ -34,6 +34,7 @@ uv pip install -r requirements.txt
 
 ```
 gaao-factory/
+  music_downloader.py   # Stage 1: Interactive music search & download (yt-dlp)
   scripts/
     factory.py          # shared: manifest + helpers
     process.py          # Stage 2: transcode/chunk/normalize/VAD/label
@@ -51,10 +52,15 @@ gaao-factory/
 
 ### Stage 1 — Acquire
 
-Acquisition is fully manual. There is no acquisition script in `scripts/`;
-download files, place them in `data/raw/`, and add a manifest row for
-each (source, URL, sha256) in `data/manifests/manifest.csv` so every
-file keeps its provenance. Files without a manifest row are quarantined, not used.
+Acquisition is powered by the interactive [music_downloader.py](file:///Users/ninjap/gaao-model-training-pipeline/music_downloader.py) script. Run:
+
+```bash
+python music_downloader.py
+```
+
+1. Enter a search query/category (e.g. `sitar raga` or `carnatic instrumental`).
+2. Input the target download quota (e.g. `10`).
+3. The script will search and download matching tracks using `yt-dlp`, extract audio to `.mp3`, place them inside `data/raw/`, and automatically compute their hashes and register them to `data/manifests/manifest.csv`. Files already downloaded are skipped via `download_archive`.
 
 ### Stage 2 — Process (native on M4)
 

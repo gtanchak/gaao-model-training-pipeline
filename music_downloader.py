@@ -1,8 +1,49 @@
 import yt_dlp
 import os
+import sys
+from pathlib import Path
+from yt_dlp.postprocessor import PostProcessor
+
+# Add scripts directory to path to import factory module
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+from factory import Manifest, ManifestRow, sha256_file
 
 
-def auto_download_genre(search_query, max_tracks=20, output_folder="downloads"):
+class ManifestRegisterPP(PostProcessor):
+    def run(self, info):
+        # info['filepath'] is the final path on disk after ffmpeg postprocessors
+        filepath = info.get('filepath')
+        if not filepath or not os.path.exists(filepath):
+            return [], info
+
+        try:
+            final_path = Path(filepath).resolve()
+            digest = sha256_file(final_path)
+            manifest = Manifest()
+            if manifest.has(digest):
+                print(f"  [manifest] DUP — {final_path.name} already in manifest")
+                return [], info
+
+            # Prepare ManifestRow
+            video_id = info.get('id', digest[:12])
+            row = ManifestRow(
+                id=video_id[:12],
+                title=info.get('title', 'Unknown Title'),
+                artist=info.get('uploader', info.get('artist', 'Unknown Artist')),
+                source='youtube',
+                url=info.get('webpage_url', f"https://www.youtube.com/watch?v={video_id}"),
+                sha256=digest,
+                path=str(final_path.relative_to(Path(__file__).resolve().parent)),
+            )
+            manifest.append(row)
+            print(f"  [manifest] ADD — Registered {final_path.name} to manifest")
+        except Exception as e:
+            print(f"  [manifest] WARN — Failed to register {info.get('title', 'Unknown')}: {e}")
+
+        return [], info
+
+
+def auto_download_genre(search_query, max_tracks=20, output_folder="data/raw"):
     # Ensure output directory exists
     if not os.path.exists(output_folder):
         os.makedirs(output_folder)
@@ -10,8 +51,8 @@ def auto_download_genre(search_query, max_tracks=20, output_folder="downloads"):
     ydl_opts = {
         'format': 'bestaudio/best',
 
-        # Save tracks cleanly inside the specified folder
-        'outtmpl': f'{output_folder}/%(title)s.%(ext)s',
+        # Save tracks cleanly inside the specified folder, using ID to prevent collisions
+        'outtmpl': f'{output_folder}/%(title)s-%(id)s.%(ext)s',
 
         # THE HISTORY ARCHIVE: Remembers unique IDs so they are never duplicated
         'download_archive': 'downloaded_history.txt',
@@ -32,7 +73,7 @@ def auto_download_genre(search_query, max_tracks=20, output_folder="downloads"):
                 'preferredquality': '320',  # Highest MP3 quality (320 kbps)
             },
             {
-                'key': 'FFmpegEmbedThumbnail',  # Injects cover art
+                'key': 'EmbedThumbnail',  # Injects cover art
             },
             {
                 'key': 'FFmpegMetadata',  # Tags files with title and artist
@@ -46,9 +87,14 @@ def auto_download_genre(search_query, max_tracks=20, output_folder="downloads"):
     search_keyword = f"ytsearch150:{search_query}"
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        ydl.add_post_processor(ManifestRegisterPP())
         print(f"\n🚀 Initializing pipeline for: '{search_query}'...")
         print(f"📦 Target quota: {max_tracks} new audio tracks.")
-        ydl.download([search_keyword])
+        try:
+            ydl.download([search_keyword])
+        except yt_dlp.utils.MaxDownloadsReached:
+            print(f"\n[download] Quota limit of {max_tracks} tracks reached.")
+
         print(f"\n✅ Done! Tracks successfully saved inside the '{output_folder}' folder.\n")
 
 
@@ -68,8 +114,5 @@ if __name__ == "__main__":
     quota_input = input("👉 How many songs do you want to download? (Default: 20): ").strip()
     quota = int(quota_input) if quota_input.isdigit() else 20
 
-    # 3. Folder is auto-named from the category (spaces replaced with underscores)
-    folder = query.lower().replace(" ", "_")
-
-    # Run the automated downloader with the user's inputs
-    auto_download_genre(search_query=query, max_tracks=quota, output_folder=folder)
+    # Run the automated downloader directly to data/raw/
+    auto_download_genre(search_query=query, max_tracks=quota, output_folder="data/raw")
