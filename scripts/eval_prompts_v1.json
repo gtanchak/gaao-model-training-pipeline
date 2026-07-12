@@ -1,0 +1,35 @@
+{
+  "version": "v1",
+  "locked": "2026-07-07",
+  "gen_settings": {
+    "duration_s": 60,
+    "steps": 32,
+    "guidance": 7.0,
+    "thinking": false,
+    "model": "acestep-v15-base",
+    "hardware": "Kaggle T4"
+  },
+  "success_bar": {
+    "group_a_combined_min": 1.7,
+    "group_c_baseline": 1.5,
+    "group_c_tolerance": 0.5
+  },
+  "baseline_combined": {"A": 1.16, "B": 1.13, "C": 1.5},
+  "prompts": [
+    {"id": "P01", "seed": 42, "group": "A", "prompt": "upbeat Bollywood dance track, female vocals, dhol, synth brass, energetic party mood, 120 BPM, Hindi", "lyrics": "[verse]\nAaj ki raat hai apni, chalo jhoomein saath\nDil ki dhadkan bole, thaam lo mera haath\n[chorus]\nNaacho naacho sari raat, roshni ki barsaat"},
+    {"id": "P02", "seed": 43, "group": "A", "prompt": "romantic Bollywood ballad, male vocals, acoustic guitar, strings, soft tabla, slow tempo 75 BPM, emotional, Hindi", "lyrics": "[verse]\nTeri aankhon mein khoya, main raasta bhool gaya\nChandni ki chaadar mein, ek sapna bun gaya\n[chorus]\nTu hi meri subah hai, tu hi meri shaam"},
+    {"id": "P03", "seed": 44, "group": "A", "prompt": "Bollywood retro 90s style, duet male and female vocals, dholak, flute, harmonium, 95 BPM, playful, Hindi", "lyrics": "[verse]\nGali ke us mod par, milna zara sambhal ke\nNazrein churana chhodo, baat karo dil khol ke"},
+    {"id": "P04", "seed": 45, "group": "A", "prompt": "high energy Bollywood item song, female powerful vocals, heavy percussion, brass hits, electronic drops, 128 BPM, Hindi", "lyrics": "[chorus]\nDhoom machegi aaj yahan, sab bolenge once more\nStage pe aag lagegi, public maange encore"},
+    {"id": "P05", "seed": 46, "group": "A", "prompt": "sad Bollywood song, male vocals, piano, sarangi, minimal percussion, 65 BPM, heartbreak, Hindi", "lyrics": "[verse]\nTere jaane ke baad, ye ghar suna lagta hai\nDeewaron se poochta hoon, tu kahan milta hai"},
+    {"id": "P06", "seed": 47, "group": "A", "prompt": "Bollywood wedding sangeet song, group vocals with lead female, dhol, shehnai, claps, celebratory, 110 BPM, Hindi", "lyrics": "[chorus]\nShehnaiyan baj rahi hain, aangan mein hai mela\nHaathon mein mehndi rachi, dil hua albela"},
+    {"id": "P07", "seed": 48, "group": "A", "prompt": "modern Bollywood pop fusion, female vocals with rap section, trap beats, sitar samples, 100 BPM, Hindi", "lyrics": "[verse]\nCity ki lights mein, sapne hain jaage\nApni hi dhun mein, hum sabse aage"},
+    {"id": "P08", "seed": 49, "group": "A", "prompt": "Bollywood qawwali fusion, male lead with chorus, harmonium, tabla, claps, building intensity, 90 BPM, Hindi", "lyrics": "[verse]\nIshq ki mehfil mein, deewane aate hain\nJo dil se pukaare, wo manzil paate hain"},
+    {"id": "P09", "seed": 50, "group": "B", "prompt": "traditional Gujarati garba, female group vocals, dhol, energetic circular dance rhythm, 140 BPM, Gujarati", "lyrics": "[chorus]\nTaali pado ne ramva aavo, garba ni chhe raat\nAmbe maa na aangane, jhoome aakhi naat"},
+    {"id": "P10", "seed": 51, "group": "B", "prompt": "Punjabi bhangra, male vocals, dhol, tumbi, high energy, 130 BPM, Punjabi", "lyrics": "[chorus]\nChak de phatte aaj mundeya, boliyan paayiye\nVehde vich dhol vajje, saare nachiye"},
+    {"id": "P11", "seed": 52, "group": "B", "prompt": "Indian classical fusion, female vocals, sitar, tabla, bansuri, raga-inspired melody, meditative, 70 BPM, Hindi", "lyrics": "[verse]\nSur sajaaye saanjh ne, man mandir mein deep jale"},
+    {"id": "P12", "seed": 53, "group": "B", "prompt": "Tamil folk kuthu song, male vocals, thavil, nadaswaram, urumi drums, festive street energy, 135 BPM, Tamil", "lyrics": "[chorus]\nOoru vittu ooru vanthom, aattam podalaam\nThappu thaalam ketkuthu, kondaattam thodalaam"},
+    {"id": "P13", "seed": 54, "group": "C", "prompt": "upbeat English pop song, female vocals, synth, four on the floor drums, radio friendly, 118 BPM", "lyrics": "[chorus]\nWe're running through the summer night, nothing in our way\nEvery star is shining bright, wish that we could stay"},
+    {"id": "P14", "seed": 55, "group": "C", "prompt": "English acoustic folk ballad, male vocals, fingerpicked guitar, warm and intimate, 80 BPM", "lyrics": "[verse]\nDown by the river where the willows bend\nI found a quiet place where the troubles end"},
+    {"id": "P15", "seed": 56, "group": "C", "prompt": "instrumental cinematic orchestral track, epic strings, brass, timpani, no vocals, building to climax, 90 BPM", "lyrics": "[instrumental]"}
+  ]
+}

@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Acquired / generated data — provenance lives in manifests, not git.
+data/raw/*
+data/dataset/*
+dist/
+notebooks/*.ipynb
+
+# Audit artifacts (regenerated per run)
+licenses/skipped-*.json
+eval_run*/
+
+# Keep directory structure
+!data/raw/.gitkeep
+!data/dataset/.gitkeep
+!data/manifests/.gitkeep
