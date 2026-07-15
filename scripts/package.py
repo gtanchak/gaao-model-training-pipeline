@@ -60,7 +60,8 @@ def _manifest_subset(chunks: list[Path]) -> list[dict]:
 
         with open(report, newline="") as fh:
             for r in csv.DictReader(fh):
-                if r.get("vocal_flag") == "0" and (DATASET / r["chunk"]).exists():
+                # Every kept chunk (instrumental or vocal) contributes provenance.
+                if (DATASET / r["chunk"]).exists():
                     used_sources.add(r.get("source", ""))
     rows = [r for r in Manifest().rows() if r.get("id", "") in used_sources]
     return rows
