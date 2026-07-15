@@ -17,6 +17,9 @@ Built for [GAA-94](https://linear.app/gaao/issue/GAA-94). Env fixes + eval proto
 
 - **No training runs locally.** Stage 3 only packages the dataset and emits a
   Kaggle-ready notebook (Save & Run All / background commit, runs overnight).
+- **Vocals are kept.** The dataset is not instrumental-only. Stage 2 tags each
+  chunk (instrumental vs. vocal) but keeps everything — nothing is rejected for
+  containing vocals.
 - **Acquisition is tracked.** Every file gets a manifest row (source, URL, sha256).
   No manifest row = quarantined, not used. No streaming / unlicensed-catalog
   adapters — ever.
@@ -70,9 +73,11 @@ python scripts/process.py
 
 Per raw file: transcode → WAV 44.1 kHz stereo → 60 s chunks (drop trailing
 < 30 s) → loudnorm `I=-14:TP=-1.5:LRA=11` → VAD/vocal check → write
-`trackNNN_MMM.lyrics.txt = [instrumental]` beside each kept chunk → emit
-`chunks_report.csv`. Pilot is **instrumental-only**: vocal-flagged chunks are
-**moved to `data/dataset/_rejected/`** for review, never silently deleted.
+`trackNNN_MMM.lyrics.txt` beside each chunk → emit `chunks_report.csv`.
+**Vocals are kept**: the VAD only *tags* each chunk — instrumental chunks are
+labeled `[instrumental]`, vocal chunks get a `[vocals]` placeholder (swap in
+real transcriptions later to condition on lyrics). `vocal_flag` in
+`chunks_report.csv` records the classification. Nothing is rejected.
 Idempotent — safe to re-run as new raw files arrive.
 
 VAD is a speech-band-energy heuristic (no torch dependency); swap in Silero if

@@ -6,11 +6,14 @@ For each file in data/raw/:
   2. split into 60 s chunks (drop trailing chunk < 30 s)
   3. loudness-normalize (loudnorm I=-14 TP=-1.5 LRA=11)
   4. VAD / vocal check (speech-band energy heuristic; Silero optional)
-  5. write trackNNN.lyrics.txt = "[instrumental]" beside each KEPT chunk
+  5. write trackNNN.lyrics.txt beside each chunk — "[instrumental]" for
+     instrumental chunks, "[vocals]" placeholder for vocal chunks
   6. emit chunks_report.csv (chunk, source, duration, vocal_flag)
 
-Pilot is INSTRUMENTAL-ONLY: chunks flagged as containing vocals are MOVED to
-data/dataset/_rejected/ for human review — never silently deleted.
+The dataset includes vocals: EVERY chunk is kept. The vocal check only tags
+each chunk (vocal_flag in the report + the lyrics label) — nothing is rejected.
+Drop real transcriptions into the [vocals] lyrics files later to condition on
+lyrics during training.
 
 Idempotent: a chunk whose output already exists is skipped, so it's safe to
 re-run as new raw files arrive. Requires ffmpeg + ffprobe on PATH.
@@ -26,7 +29,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+# pyrefly: ignore [missing-import]
 import numpy as np
+# pyrefly: ignore [missing-import]
 import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -36,7 +41,6 @@ CHUNK_SECONDS = 60
 MIN_TRAILING_SECONDS = 30
 TARGET_SR = 44100
 LOUDNORM = "loudnorm=I=-14:TP=-1.5:LRA=11"
-REJECTED = DATASET / "_rejected"
 REPORT = DATASET / "chunks_report.csv"
 
 # VAD heuristic: fraction of frames whose energy concentrates in the speech band
@@ -100,7 +104,7 @@ def vocal_flag(wav: Path) -> tuple[bool, float]:
     Computes per-frame FFT, measures energy fraction in the 200–3000 Hz speech
     band, and flags the chunk if a sustained portion of frames is speech-dominant.
     This is a cheap CPU stand-in for Silero VAD (which needs torch); good enough
-    to route obviously-vocal chunks to _rejected/ for human review.
+    to tag obviously-vocal chunks so they get a [vocals] lyrics label.
     """
     data, sr = sf.read(str(wav), always_2d=True)
     mono = data.mean(axis=1)
@@ -142,7 +146,6 @@ def _source_map() -> dict[str, str]:
 def run(only: str | None = None, skip_vad: bool = False) -> int:
     _require_ffmpeg()
     DATASET.mkdir(parents=True, exist_ok=True)
-    REJECTED.mkdir(parents=True, exist_ok=True)
     src_map = _source_map()
 
     raw_files = sorted(
@@ -154,7 +157,7 @@ def run(only: str | None = None, skip_vad: bool = False) -> int:
         return 0
 
     report_rows: list[dict] = []
-    kept = rejected = 0
+    kept = vocal = 0
 
     for track_no, src in enumerate(raw_files, start=1):
         stem = f"track{track_no:03d}"
@@ -173,28 +176,23 @@ def run(only: str | None = None, skip_vad: bool = False) -> int:
             dur = probe_duration(chunk)
             is_vocal, ratio = vocal_flag(chunk)
             if skip_vad:
-                is_vocal = False
+                is_vocal, ratio = False, 0.0
+            # Vocals are kept: every chunk stays in the dataset and gets a lyrics
+            # label. Instrumental chunks -> [instrumental]; vocal chunks get a
+            # [vocals] placeholder (swap in real transcriptions later).
+            lyrics = chunk.parent / f"{chunk.stem}.lyrics.txt"
+            lyrics.write_text("[vocals]\n" if is_vocal else "[instrumental]\n")
+            kept += 1
             if is_vocal:
-                dest = REJECTED / chunk.name
-                shutil.move(str(chunk), dest)
-                rejected += 1
-                print(f"  VOCAL {chunk.name} (ratio={ratio:.2f}) -> _rejected/")
-                report_rows.append({
-                    "chunk": chunk.name, "source": source_id,
-                    "duration": f"{dur:.1f}", "vocal_flag": "1",
-                })
-            else:
-                # instrumental-only pilot: label every kept chunk
-                lyrics = chunk.parent / f"{chunk.stem}.lyrics.txt"
-                lyrics.write_text("[instrumental]\n")
-                kept += 1
-                report_rows.append({
-                    "chunk": chunk.name, "source": source_id,
-                    "duration": f"{dur:.1f}", "vocal_flag": "0",
-                })
+                vocal += 1
+                print(f"  VOCAL {chunk.name} (ratio={ratio:.2f}) -> kept, labeled [vocals]")
+            report_rows.append({
+                "chunk": chunk.name, "source": source_id,
+                "duration": f"{dur:.1f}", "vocal_flag": "1" if is_vocal else "0",
+            })
 
     _write_report(report_rows)
-    print(f"[process] done: {kept} kept, {rejected} moved to _rejected/. Report -> {REPORT.name}")
+    print(f"[process] done: {kept} kept ({vocal} with vocals). Report -> {REPORT.name}")
     return 0
 
 
@@ -217,7 +215,7 @@ def _write_report(rows: list[dict]) -> None:
 def main(argv=None):
     p = argparse.ArgumentParser(description="Transcode/chunk/normalize/label raw audio.")
     p.add_argument("--only", help="process only raw files whose name contains this substring")
-    p.add_argument("--skip-vad", action="store_true", help="skip vocal classification (keep all chunks as instrumental)")
+    p.add_argument("--skip-vad", action="store_true", help="skip vocal detection; label every chunk [instrumental]")
     args = p.parse_args(argv)
     return run(args.only, args.skip_vad)
 
